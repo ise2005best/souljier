@@ -41,17 +41,20 @@ export interface Variant {
     node: {
       id: string;
       title: string;
+      quantityAvailable: number;
+      availableForSale: boolean;
       inventoryItem: {
         id: string;
         inventoryLevel: InventoryLevel;
       };
-      price: string;
-      contextualPricing?: {
         price: {
           amount: number;
           currencyCode: string;
         };
-      };
+        compareAtPrice: {
+          amount: number;
+          currencyCode: string;
+        };
     };
   }[];
 }

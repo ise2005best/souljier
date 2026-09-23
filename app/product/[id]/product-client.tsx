@@ -19,6 +19,9 @@ const ProductDetailPage = ({ product }: Product) => {
   const price = parseFloat(
     variants.edges[0]?.node?.price.amount ?? "0",
   ).toFixed(2);
+  const compareAtPrice = parseFloat(
+    variants.edges[0]?.node?.compareAtPrice?.amount ?? "0",
+  ).toFixed(2);
 
   const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true });
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -90,6 +93,7 @@ const ProductDetailPage = ({ product }: Product) => {
   const sharedProps: InfoPanelProps = {
     product,
     price,
+    compareAtPrice,
     variants,
     sections,
     selectedVariantId,

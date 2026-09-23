@@ -10,6 +10,7 @@ import { useCartUIStore } from "@/app/store/cart-ui.store";
 export interface InfoPanelProps {
   product: ProductInfo;
   price: string;
+  compareAtPrice: string;
   variants: Variant;
   sections: { id: string; label: string; content: string | string[] }[];
   selectedVariantId: string | null;
@@ -20,6 +21,7 @@ export interface InfoPanelProps {
 const ProductInformation = ({
   product,
   price,
+  compareAtPrice,
   variants,
   sections,
   selectedVariantId,
@@ -42,11 +44,17 @@ const ProductInformation = ({
       updateItemQuantity(selectedVariantId, quantity);
     }
   };
+  const currencyCode = variants.edges[0]?.node?.price.currencyCode ?? "GBP";
+    const formatPrice = (amount: number) =>
+    new Intl.NumberFormat("en-GB", {
+      style: "currency",
+      currency: currencyCode,
+    }).format(amount);
 
   const cartItem: cartProps = {
     id: product?.id || "",
     productName: product?.title || "",
-    currencyCode: "£",
+    currencyCode: currencyCode,
     quantity: quantity,
     price: parseInt(price),
     variant: "ONE SIZE",
@@ -68,9 +76,12 @@ const ProductInformation = ({
         {product?.title}
       </h1>
 
-      <p className="text-base md:text-xl font-black text-black mb-3 tracking-wide">
-          £{price}
-        </p>
+      <p className="flex justify-center items-center gap-3 text-base md:text-xl text-black mb-3 tracking-wide">
+        <span className="font-black"> {formatPrice(parseFloat(price))}</span>
+        {parseFloat(compareAtPrice) > parseFloat(price) && (
+          <span className="line-through opacity-60">{formatPrice(parseFloat(compareAtPrice))}</span>
+        )}
+      </p>
 
       <p className="text-xs md:text-base font-semibold text-black md:mb-8 mb-3 tracking-wide">
         {product?.description}

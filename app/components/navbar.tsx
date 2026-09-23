@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCartUIStore } from "../store/cart-ui.store";
 import CartComponent from "./cart-component";
 import { IoIosSearch } from "react-icons/io";
+import AnnouncementBar from "./announcement-bar";
 
 
 
@@ -11,6 +12,7 @@ const Navbar = () => {
   const setIsCartOpen = useCartUIStore((state) => state.openCart);
   return (
     <nav className="bg-primary z-50">
+      <AnnouncementBar />
       <div className="max-w-8xl mx-auto">
         <div className="flex items-center justify-between h-20 md:h-24">
           {/* Logo */}

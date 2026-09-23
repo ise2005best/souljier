@@ -50,7 +50,11 @@ export interface Product {
         title: string;
         price: {
           amount: string
-          currenyCode:string
+          currencyCode:string
+        }
+        compareAtPrice: {
+          amount: string
+          currencyCode: string
         }
         inventoryItem: {
           id: string;

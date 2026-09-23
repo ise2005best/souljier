@@ -19,6 +19,10 @@ export const GET_PRODUCTS_QUERY = `{
                 amount
                 currencyCode
               }
+              compareAtPrice{ 
+              amount
+              currencyCode
+              }
             }
           }
         }

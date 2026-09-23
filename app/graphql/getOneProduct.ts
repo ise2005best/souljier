@@ -18,6 +18,10 @@ query getProductById($handle: String!) {
             amount
             currencyCode
           }
+          compareAtPrice{ 
+              amount
+              currencyCode
+          }
         }
       }
     }
