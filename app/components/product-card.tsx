@@ -75,7 +75,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
                 <h2 className="font-primary text-xs md:text-sm font-bold text-black  min-w-0">
                   {title}
                 </h2>
-                <div className="flex md:shrink-0 flex-col items-center md:gap-2 gap-1 font-primary text-xs md:text-sm text-black">
+                <div className="flex md:flex-row flex-col items-center md:gap-2 gap-1 font-primary text-xs md:text-sm text-black">
                   <span className="font-bold">{formatPrice(price)}</span>
                   {isOnSale && (
                     <span className="line-through opacity-60">
