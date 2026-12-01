@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { adminRequest, INCLUDE_DRAFTS } from "./shopify-admin";
+import { PRE_ORDER_HANDLES } from "../pre-order";
 
 export interface ProductImage {
   url: string;
@@ -26,6 +27,7 @@ export interface ProductDetail {
   description: string;
   details: string[];
   careGuide: string[];
+  isPreOrder: boolean;
   currencyCode: string;
   images: ProductImage[];
   variants: ProductVariant[];
@@ -130,6 +132,7 @@ export const getProduct = cache(async (handle: string): Promise<ProductDetail | 
     description: p.description,
     details: parseList(p.details?.value),
     careGuide: parseList(p.careGuide?.value),
+    isPreOrder: PRE_ORDER_HANDLES.includes(p.handle),
     currencyCode: data.shop.currencyCode,
     images: p.media.edges.flatMap(({ node }) =>
       node.image ? [{ ...node.image, alt: node.alt || p.title }] : [],

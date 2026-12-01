@@ -6,6 +6,7 @@ import { shopifyImage } from "@/app/lib/shopify-image";
 import { useCartStore } from "@/app/store/cart.store";
 import { useCartUIStore } from "@/app/store/cart-ui.store";
 import { SHIPPING } from "./product-copy";
+import { PRE_ORDER_MESSAGE, PRE_ORDER_TITLE } from "@/app/lib/pre-order";
 
 const LOW_STOCK_THRESHOLD = 5;
 const UNTRACKED_MAX_QUANTITY = 10;
@@ -134,6 +135,12 @@ const PurchaseBar = ({ product }: { product: ProductDetail }) => {
         >
           <div className="overflow-hidden" inert={isOpen === false}>
             <div className="md:max-h-[60vh] md:overflow-y-auto px-4 md:px-5 pt-5 pb-5 md:pb-0 space-y-5">
+              {product.isPreOrder && (
+                <p className="text-[10px] md:text-[11px] tracking-widest text-secondary uppercase">
+                  {PRE_ORDER_TITLE} · {PRE_ORDER_MESSAGE}
+                </p>
+              )}
+
               {product.description && (
                 <p className="text-[10px] md:text-[11px] leading-relaxed tracking-wide">
                   {product.description}

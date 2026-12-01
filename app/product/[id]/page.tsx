@@ -6,6 +6,7 @@ import { shopifyImage } from "@/app/lib/shopify-image";
 import ProductGallery from "./product-gallery";
 import PurchaseBar from "./purchase-bar";
 import YouMayAlsoLike from "./youMayAlsoLike";
+import PreOrderModal from "./pre-order-modal";
 
 // Cache each product page and refresh from Shopify at most every 60s (same as the home page)
 export const revalidate = 60;
@@ -35,6 +36,8 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
       </div>
       <YouMayAlsoLike products={related} />
       <CartModal />
+      {/* key: remount per product so the notice shows again when moving between pre-order items */}
+      {product.isPreOrder && <PreOrderModal key={product.handle} />}
     </main>
   );
 }
