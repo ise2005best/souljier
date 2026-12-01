@@ -1,218 +1,236 @@
 "use client";
+/* eslint-disable @next/next/no-img-element -- thumbnails come straight from Shopify's CDN, resized there */
+import { useEffect, useState } from "react";
+import { X, Plus, Minus, Trash2 } from "lucide-react";
 import { useCartStore } from "../store/cart.store";
-import { X, Plus, Minus } from "lucide-react";
-import { Trash } from "lucide-react";
-import Image from "next/image";
 import { useCartUIStore } from "../store/cart-ui.store";
-import { useState } from "react";
+import { shopifyImage } from "../lib/shopify-image";
 
-interface Item {
+interface CheckoutItem {
   VariantId: string;
   quantity: number;
 }
 
+// Older cart entries may hold a full-size or empty image URL; always ask the CDN for a small one
+const thumbnail = (url: string) => {
+  try {
+    return shopifyImage(url, 240);
+  } catch {
+    return "";
+  }
+};
+
 const CartModal = () => {
   const [agreed, setAgreed] = useState(false);
+  const [isCheckingOut, setIsCheckingOut] = useState(false);
+  const [checkoutError, setCheckoutError] = useState("");
   const cart = useCartStore((state) => state.cartItems);
   const clearCart = useCartStore((state) => state.clearCart);
-  const { updateItemQuantity } = useCartStore();
+  const removeItem = useCartStore((state) => state.removeItem);
+  const updateItemQuantity = useCartStore((state) => state.updateItemQuantity);
   const { isCartOpen, closeCart } = useCartUIStore();
-  const totalPrice = cart.reduce(
-    (sum, item) => sum + item.price * (item.quantity || 1),
-    0,
-  );
-  const fetchCeckoutUrl = async (items: Item[]) => {
-    const response = await fetch("/api/shopify/checkout", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ items: items }),
-    });
-    if (!response.ok) {
-      throw new Error("Failed to create checkout");
-    }
-    const data = await response.json();
-    if (data.checkoutUrl) {
-      window.location.href = data.checkoutUrl;
-      // clear cart after rerouting
-      clearCart();
-    } else {
-      console.error("No checkout URL found in response");
-    }
-  };
-  const deleteOneProduct = (id: string) => {
-    const cartItems = useCartStore.getState().cartItems;
-    const updatedCart = cartItems.filter((item) => item.variantId !== id);
-    useCartStore.setState({ cartItems: updatedCart });
-  };
 
-  const checkout = () => {
-    const items: Item[] = cart.map((item) => ({
+  const itemCount = cart.reduce((sum, item) => sum + (item.quantity || 1), 0);
+  const subtotal = cart.reduce((sum, item) => sum + item.price * (item.quantity || 1), 0);
+  const currencyCode = cart[0]?.currencyCode ?? "GBP";
+  const formatPrice = (amount: number, currency = currencyCode) =>
+    new Intl.NumberFormat("en-GB", { style: "currency", currency }).format(amount);
+
+  useEffect(() => {
+    if (!isCartOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => e.key === "Escape" && closeCart();
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isCartOpen, closeCart]);
+
+  const checkout = async () => {
+    const items: CheckoutItem[] = cart.map((item) => ({
       VariantId: item.variantId,
       quantity: item.quantity || 1,
     }));
-    fetchCeckoutUrl(items);
+    setIsCheckingOut(true);
+    setCheckoutError("");
+    try {
+      const response = await fetch("/api/shopify/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ items }),
+      });
+      const data: { checkoutUrl?: string } = await response.json();
+      if (!response.ok || !data.checkoutUrl) throw new Error("No checkout URL");
+      window.location.href = data.checkoutUrl;
+      // clear cart after rerouting
+      clearCart();
+    } catch {
+      setCheckoutError("Something went wrong. Please try again.");
+      setIsCheckingOut(false);
+    }
   };
+
   return (
-    <div>
+    <>
+      {/* Backdrop */}
       <div
-        className={`fixed top-0 right-0 z-50 h-full transition-all duration-300 ${
-          isCartOpen ? "w-full md:w-[35%]" : "w-0"
+        aria-hidden="true"
+        onClick={closeCart}
+        className={`fixed inset-0 z-50 bg-black/40 transition-opacity duration-300 ${
+          isCartOpen ? "opacity-100" : "opacity-0 pointer-events-none"
+        }`}
+      />
+
+      <aside
+        role="dialog"
+        aria-modal="true"
+        aria-label="Shopping bag"
+        inert={!isCartOpen}
+        className={`fixed top-0 right-0 z-50 flex h-full w-[90%] md:w-[375px] flex-col bg-white font-primary text-primary shadow-xl transition-transform duration-300 ${
+          isCartOpen ? "translate-x-0" : "translate-x-full"
         }`}
       >
-        <div
-          className={`h-full bg-white shadow-lg p-4 overflow-hidden transition-all duration-300 ${
-            isCartOpen ? "translate-x-0" : "translate-x-full"
-          }`}
-        >
-          <X
-            onClick={closeCart}
-            className="w-5 h-5 absolute top-2 right-2 text-[#292D32] cursor-pointer"
-          />
-
-          {cart.length === 0 ? (
-            <div className="flex flex-col justify-center items-center  h-1/2">
-              <p className="text-primary font-primary">Your cart is empty</p>
-            </div>
-          ) : (
-            <>
-              <div className="flex flex-row items-center space-x-3 mt-10 mb-10">
-                <h2 className="font-primary text-black md:text-base text-sm ">
-                  YOUR SELECTION: ({cart.length})
-                </h2>
-              </div>
-              <div className="flex flex-col h-full justify-between">
-                <div className="flex-1 overflow-y-auto">
-                  {cart.map((item) => (
-                    <div
-                      key={`${item.variantId}-${item.id}`}
-                      className="flex items-center justify-between py-4 gap-4"
-                    >
-                      <Image
-                        src={item.imageUrl}
-                        alt={item.productName}
-                        className="object-cover"
-                        width={140}
-                        height={172}
-                      />
-                      <div className="flex flex-col space-y-4 w-[60%] font-primary">
-                        <div className="flex items-center justify-between">
-                          <span className="font-black text-[10px] md:text-sm text-black">
-                            {item.productName}
-                          </span>
-
-                          <div className="flex items-center space-x-2 mr-2">
-                            <button
-                              className="cursor-pointer"
-                              onClick={() => deleteOneProduct(item.variantId)}
-                            >
-                              <Trash className="w-4 h-4 text-secondary" />
-                            </button>
-                          </div>
-                        </div>
-
-                        <span className="text-black font-black md:text-base text-sm font-primary">
-                          {item.currencyCode} {item.price}
-                        </span>
-                        <div className="flex items-center justify-between w-full md:w-[65%]">
-                          <span className="font-primary text-[11px] md:text-xs text-black">
-                            {item.variant}
-                          </span>
-                          <div className="inline-flex items-center space-x-0.5">
-                            <button
-                              onClick={() =>
-                                updateItemQuantity(
-                                  item.productId,
-                                  (item.quantity || 1) - 1,
-                                )
-                              }
-                              className="hover:bg-black/10 rounded"
-                              disabled={(item.quantity || 1) <= 1}
-                            >
-                              <Minus className="w-3 h-3 text-black/60" />
-                            </button>
-
-                            <span className="font-primary text-[11px] md:text-xs text-black px-1">
-                              {item.quantity || 1}X
-                            </span>
-
-                            <button
-                              onClick={() =>
-                                updateItemQuantity(
-                                  item.productId,
-                                  (item.quantity || 1) + 1,
-                                )
-                              }
-                              className="hover:bg-black/10 rounded"
-                            >
-                              <Plus className="w-3 h-3 text-black/60" />
-                            </button>
-                          </div>
-                          <span className="font-primary text-[11px] md:text-xs text-black">
-                            {item.currencyCode}
-                            {item.price}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="pt-4 pb-4 mb-24 border-t">
-                  <div className="flex flex-col items-center w-full">
-                    <div className="w-[90%] flex justify-between items-center ">
-                      <div className="flex flex-row items-center space-x-2">
-                        <span className="font-primary font-bold text-black text-[12px] md:text-[19px] ">
-                          TOTAL
-                        </span>
-                      </div>
-
-                      <span className="font-primary font-semibold text-[12px] md:text-[19px] text-black">
-                        £{totalPrice}
-                      </span>
-                    </div>
-
-                    <div className="flex items-start mt-4 gap-2 w-[90%]">
-                      <input
-                        type="checkbox"
-                        id="terms"
-                        checked={agreed}
-                        onChange={(e) => setAgreed(e.target.checked)}
-                        className="mt-0.5 accent-black cursor-pointer"
-                      />
-                      <label
-                        htmlFor="terms"
-                        className="font-primary text-[11px] md:text-xs text-black cursor-pointer"
-                      >
-                        I agree to the{" "}
-                        <a
-                          href="/terms-of-sale"
-                          target="_blank"
-                          className="underline hover:text-secondary transition-colors"
-                        >
-                          Terms of Sale
-                        </a>{" "}
-                      </label>
-                    </div>
-
-                    <div className="flex items-center justify-center w-full">
-                      <button
-                        className={`font-bold text-[15px] mt-4 mb-4 w-3/4 font-primary bg-black text-white rounded-lg px-4 py-2 hover:border-black hover:bg-white hover:text-black transition-all duration-200 disabled:bg-black/40 disabled:hover:text-white`}
-                        onClick={checkout}
-                        disabled={!agreed}
-                      >
-                        CHECKOUT
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </>
-          )}
+        {/* Header */}
+        <div className="flex items-center justify-between border-b border-primary/10 px-5 py-4">
+          <h2 className="text-sm tracking-widest">
+            BAG{itemCount > 0 && <span className="text-primary/50"> ({itemCount})</span>}
+          </h2>
+          <button type="button" onClick={closeCart} aria-label="Close bag" className="-mr-1 p-1 cursor-pointer">
+            <X className="w-5 h-5" />
+          </button>
         </div>
-      </div>
-    </div>
+
+        {cart.length === 0 ? (
+          <div className="flex flex-1 flex-col items-center justify-center gap-5 px-5 text-center">
+            <p className="text-xs tracking-widest text-primary/60">YOUR BAG IS EMPTY</p>
+            <button
+              type="button"
+              onClick={closeCart}
+              className="border border-primary px-6 py-3 text-[11px] tracking-widest hover:bg-primary hover:text-white transition-colors cursor-pointer"
+            >
+              CONTINUE SHOPPING
+            </button>
+          </div>
+        ) : (
+          <>
+            {/* Items */}
+            <ul className="flex-1 overflow-y-auto divide-y divide-primary/10 px-5">
+              {cart.map((item) => {
+                const quantity = item.quantity || 1;
+                const src = thumbnail(item.imageUrl);
+                return (
+                  <li key={item.variantId} className="flex gap-4 py-5">
+                    <div className="relative h-30 w-24 shrink-0 bg-[#f4f4f2]">
+                      {src && (
+                        <img
+                          src={src}
+                          alt={item.productName}
+                          loading="lazy"
+                          className="absolute inset-0 h-full w-full object-contain"
+                        />
+                      )}
+                    </div>
+
+                    <div className="flex min-w-0 flex-1 flex-col">
+                      {/* Primary: what it is and what it costs */}
+                      <div className="flex items-start justify-between gap-3">
+                        <p className="text-xs md:text-[13px] leading-snug tracking-wide uppercase">
+                          {item.productName}
+                        </p>
+                        <p className="shrink-0 text-xs md:text-[13px] tracking-wide">
+                          {formatPrice(item.price * quantity, item.currencyCode)}
+                        </p>
+                      </div>
+
+                      {/* Secondary: which one */}
+                      <p className="mt-1.5 text-[11px] tracking-widest text-primary/50">
+                        SIZE {item.variant}
+                        {quantity > 1 && ` · ${formatPrice(item.price, item.currencyCode)} EACH`}
+                      </p>
+
+                      {/* Actions */}
+                      <div className="mt-auto flex items-center justify-between pt-3">
+                        <div className="flex items-center border border-secondary text-secondary">
+                          <button
+                            type="button"
+                            onClick={() => updateItemQuantity(item.variantId, quantity - 1)}
+                            disabled={quantity <= 1}
+                            aria-label={`Decrease quantity of ${item.productName}`}
+                            className="p-2 disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed"
+                          >
+                            <Minus className="w-3.5 h-3.5" />
+                          </button>
+                          <span aria-live="polite" className="w-6 text-center text-xs">
+                            {quantity}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => updateItemQuantity(item.variantId, quantity + 1)}
+                            aria-label={`Increase quantity of ${item.productName}`}
+                            className="p-2 cursor-pointer"
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => removeItem(item.variantId)}
+                          aria-label={`Remove ${item.productName} from bag`}
+                          className="-mr-1 p-1 text-primary/50 hover:text-secondary transition-colors cursor-pointer"
+                        >
+                          <Trash2 className="w-4 h-4" strokeWidth={1.5} />
+                        </button>
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+
+            {/* Summary + checkout */}
+            <div className="border-t border-primary/10 px-5 pt-4 pb-5">
+              <div className="flex items-baseline justify-between">
+                <span className="text-xs tracking-widest">SUBTOTAL</span>
+                <span className="text-base tracking-wide">{formatPrice(subtotal)}</span>
+              </div>
+              <p className="mt-1 text-[10px] tracking-widest text-primary/50">
+                SHIPPING & TAXES CALCULATED AT CHECKOUT
+              </p>
+
+              <label className="mt-4 flex cursor-pointer items-start gap-2 text-[11px] tracking-wide">
+                <input
+                  type="checkbox"
+                  checked={agreed}
+                  onChange={(e) => setAgreed(e.target.checked)}
+                  className="mt-px h-3.5 w-3.5 accent-secondary cursor-pointer"
+                />
+                <span>
+                  I agree to the{" "}
+                  <a
+                    href="/terms-of-service"
+                    target="_blank"
+                    className="underline underline-offset-2 hover:text-secondary transition-colors"
+                  >
+                    Terms of Sale
+                  </a>
+                </span>
+              </label>
+
+              <button
+                type="button"
+                onClick={checkout}
+                disabled={!agreed || isCheckingOut}
+                className="mt-4 w-full bg-black py-3 text-[11px] md:text-xs font-bold tracking-widest text-white hover:bg-secondary transition-colors cursor-pointer disabled:bg-primary/30 disabled:cursor-not-allowed"
+              >
+                {isCheckingOut ? "REDIRECTING…" : "CHECKOUT"}
+              </button>
+              {checkoutError && (
+                <p role="alert" className="mt-2 text-[11px] tracking-wide text-secondary">
+                  {checkoutError}
+                </p>
+              )}
+            </div>
+          </>
+        )}
+      </aside>
+    </>
   );
 };
 

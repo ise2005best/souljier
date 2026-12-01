@@ -15,7 +15,7 @@ export const useCartStore = create(
                     set({ 
                         cartItems: cartItems.map(item => 
                             item.productId === cartItem.productId  && item.variantId === cartItem.variantId
-                                ? { ...item, quantity: item.quantity + 1 } 
+                                ? { ...item, quantity: item.quantity + cartItem.quantity }
                                 : item
                         ) 
                     });
@@ -30,25 +30,18 @@ export const useCartStore = create(
                 }
             },
 
-            updateItemQuantity(id, quantity) {
-                // if quantity is less than 1, remove the item from the cart
+            // Keyed by variant id so sizes of the same product are tracked separately
+            updateItemQuantity(variantId, quantity) {
                 if(quantity < 1){
-                    get().removeItem(id);
+                    get().removeItem(variantId);
+                    return;
                 }
 
-                const cartItems = get().getCart();
-                // Find the item in the cart
-                const item = cartItems.find(item => item.productId === id);
-                if(item){
-                    // Update the quantity of the item
-                    // need to create the cart component and let it reflect the changes
-                    set({ cartItems: cartItems.map(item => 
-                        item.productId === id 
-                            ? { ...item, quantity: quantity } 
-                            : item
-                    ) });
-                }
-
+                set({ cartItems: get().getCart().map(item =>
+                    item.variantId === variantId
+                        ? { ...item, quantity: quantity }
+                        : item
+                ) });
             },
 
             removeItem: (id: string) => {
