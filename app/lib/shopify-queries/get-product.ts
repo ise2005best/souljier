@@ -25,6 +25,7 @@ export interface ProductDetail {
   vendor: string;
   description: string;
   details: string[];
+  careGuide: string[];
   currencyCode: string;
   images: ProductImage[];
   variants: ProductVariant[];
@@ -40,7 +41,8 @@ const PRODUCT_QUERY = `
       vendor
       status
       description
-      metafield(namespace: "custom", key: "product_details") { value }
+      details: metafield(namespace: "custom", key: "product_details") { value }
+      careGuide: metafield(namespace: "custom", key: "care_guide") { value }
       variants(first: 50) {
         edges {
           node {
@@ -75,7 +77,8 @@ interface ProductResponse {
     vendor: string;
     status: "ACTIVE" | "DRAFT" | "ARCHIVED";
     description: string;
-    metafield: { value: string } | null;
+    details: { value: string } | null;
+    careGuide: { value: string } | null;
     variants: {
       edges: {
         node: {
@@ -96,14 +99,18 @@ interface ProductResponse {
   } | null;
 }
 
-// The product_details metafield is a list of single-line text, stored as a JSON array string
-const parseDetails = (value: string | undefined): string[] => {
+// Zero-width characters sneak in when copy is pasted into Shopify; they render as stray gaps
+const clean = (s: string) => s.replace(/[\u200B-\u200D\u2060\uFEFF]/g, "").trim();
+
+// List metafields (product_details, care_guide) are stored as a JSON array string
+const parseList = (value: string | undefined): string[] => {
   if (!value) return [];
   try {
     const parsed: unknown = JSON.parse(value);
-    return Array.isArray(parsed) ? parsed.map((s) => String(s).trim()) : [value];
+    const items = Array.isArray(parsed) ? parsed.map((s) => clean(String(s))) : [clean(value)];
+    return items.filter(Boolean);
   } catch {
-    return [value];
+    return [clean(value)].filter(Boolean);
   }
 };
 
@@ -121,7 +128,8 @@ export const getProduct = cache(async (handle: string): Promise<ProductDetail | 
     handle: p.handle,
     vendor: p.vendor,
     description: p.description,
-    details: parseDetails(p.metafield?.value),
+    details: parseList(p.details?.value),
+    careGuide: parseList(p.careGuide?.value),
     currencyCode: data.shop.currencyCode,
     images: p.media.edges.flatMap(({ node }) =>
       node.image ? [{ ...node.image, alt: node.alt || p.title }] : [],

@@ -5,7 +5,7 @@ import { ProductDetail, ProductVariant } from "@/app/lib/shopify-queries/get-pro
 import { shopifyImage } from "@/app/lib/shopify-image";
 import { useCartStore } from "@/app/store/cart.store";
 import { useCartUIStore } from "@/app/store/cart-ui.store";
-import { CARE, SHIPPING } from "./product-copy";
+import { SHIPPING } from "./product-copy";
 
 const LOW_STOCK_THRESHOLD = 5;
 const UNTRACKED_MAX_QUANTITY = 10;
@@ -210,7 +210,7 @@ const PurchaseBar = ({ product }: { product: ProductDetail }) => {
 
               <div>
                 {product.details.length > 0 && <InfoList label="DETAILS" items={product.details} />}
-                <InfoList label="PRODUCT CARE" items={CARE} />
+                {product.careGuide.length > 0 && <InfoList label="PRODUCT CARE" items={product.careGuide} />}
                 {/* <InfoList label="SHIPPING" items={SHIPPING} /> */}
               </div>
             </div>

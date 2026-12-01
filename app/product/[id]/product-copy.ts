@@ -1,15 +1,4 @@
-// Shared copy shown in the purchase bar's tucked-away panel
-
-export const CARE = [
-  "Do not machine wash",
-  "Spot clean gently with a soft damp cloth",
-  "Do not wash",
-  "Do not bleach",
-  "Do not tumble dry",
-  "Do not dry clean",
-  "Do not iron directly on embroidery or crystals",
-  "Store in a cool, dry place to maintain shape and embellishment quality",
-];
+// Shared copy shown in the purchase bar's tucked-away panel (care guide now comes from Shopify)
 
 export const SHIPPING = [
   "UK DOMESTIC ORDERS SHIP WITHIN 3-5 WORKING DAYS",
