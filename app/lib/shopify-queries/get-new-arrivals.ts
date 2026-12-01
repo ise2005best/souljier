@@ -1,4 +1,4 @@
-import { adminRequest } from "./shopify-admin";
+import { adminRequest, INCLUDE_DRAFTS } from "./shopify-admin";
 
 export interface ArrivalProduct {
   id: string;
@@ -11,9 +11,6 @@ export interface ArrivalProduct {
   currencyCode: string;
   images: string[];
 }
-
-// Drafts show locally and on Vercel preview deploys (this redesign branch), never in production
-const INCLUDE_DRAFTS = process.env.VERCEL_ENV !== "production";
 
 // Products listed here lead the grid in this order; everything else follows, newest first
 const PINNED_HANDLES = ["brown-viper-shirt", "souljier-green-midnight-veil-dress"];

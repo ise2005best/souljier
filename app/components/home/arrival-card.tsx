@@ -2,16 +2,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrivalProduct } from "@/app/lib/shopify-queries/get-new-arrivals";
-
-// Shopify's CDN resizes on the fly, so we never ship the multi-MB originals
-const shopifyImage = (url: string, width: number) => {
-  const u = new URL(url);
-  u.searchParams.set("width", String(width));
-  return u.toString();
-};
-
-const shopifySrcSet = (url: string) =>
-  [480, 800, 1200].map((w) => `${shopifyImage(url, w)} ${w}w`).join(", ");
+import { shopifyImage, shopifySrcSet } from "@/app/lib/shopify-image";
 
 const ImageComingSoon = () => (
   <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#f4f4f2]">

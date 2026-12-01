@@ -5,6 +5,9 @@
 const STORE_DOMAIN = process.env.SHOPIFY_STORE_DOMAIN!.replace(/^https?:\/\//, "");
 const API_VERSION = process.env.SHOPIFY_API_VERSION!;
 
+// Drafts show locally and on Vercel preview deploys (this redesign branch), never in production
+export const INCLUDE_DRAFTS = process.env.VERCEL_ENV !== "production";
+
 let cachedToken: { value: string; expiresAt: number } | null = null;
 
 async function getAdminToken(): Promise<string> {
