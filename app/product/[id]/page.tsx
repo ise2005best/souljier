@@ -1,61 +1,60 @@
 import { notFound } from "next/navigation";
-import ProductDetailPage from "./product-client";
+import CartModal from "@/app/components/cart-modal";
+import { getProduct } from "@/app/lib/shopify-queries/get-product";
+import { getNewArrivals } from "@/app/lib/shopify-queries/get-new-arrivals";
+import { shopifyImage } from "@/app/lib/shopify-image";
+import ProductGallery from "./product-gallery";
+import PurchaseBar from "./purchase-bar";
 import YouMayAlsoLike from "./youMayAlsoLike";
-import shopifyClient from "@/app/lib/shopify-queries/shopify";
-import { GET_ONE_PRODUCT } from "@/app/graphql/getOneProduct";
-import { GET_PRODUCTS_QUERY } from "@/app/graphql/getAllProducts";
 
-export default async function ProductPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+// Cache each product page and refresh from Shopify at most every 60s (same as the home page)
+export const revalidate = 60;
+
+// Nothing pre-built at deploy time: each product page renders on first visit, then is cached
+export async function generateStaticParams() {
+  return [];
+}
+
+const RELATED_COUNT = 2;
+
+export default async function ProductPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-
-  const [{ data: productData }, { data: allProductsData }] = await Promise.all([
-    shopifyClient.request(GET_ONE_PRODUCT, { variables: { handle: id } }),
-    shopifyClient.request(GET_PRODUCTS_QUERY),
-  ]);
-
-  const product = productData?.product;
-  const related = allProductsData?.products?.edges?.find(
-    ({ node }: { node: { handle: string } }) => node.handle !== id
-  );
+  const [product, arrivals] = await Promise.all([getProduct(id), getNewArrivals()]);
 
   if (!product) notFound();
 
+  const related = arrivals.filter((p) => p.handle !== product.handle).slice(0, RELATED_COUNT);
+
   return (
-    <div className="bg-white">
-      <ProductDetailPage product={product} />
-      {related && <YouMayAlsoLike products={related} />}
-    </div>
+    <main className="bg-white">
+      {/* The bar is sticky inside this wrapper, so it floats over the images
+          and then settles at the end instead of covering "You may also like" and the footer */}
+      <div className="relative md:pb-6">
+        <ProductGallery images={product.images} title={product.title} />
+        <PurchaseBar product={product} />
+      </div>
+      <YouMayAlsoLike products={related} />
+      <CartModal />
+    </main>
   );
 }
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-
-  const { data } = await shopifyClient.request(GET_ONE_PRODUCT, {
-    variables: { handle: id },
-  });
-
-  const product = data?.product;
+  const product = await getProduct(id);
 
   if (!product) return { title: "Product Not Found" };
 
+  const image = product.images[0];
   return {
     title: `${product.title} Souljier Store`,
     description: product.description,
     openGraph: {
       title: product.title,
       description: product.description,
-      images: [product.media?.edges[0]?.node?.image?.url],
+      images: image ? [shopifyImage(image.url, 1200)] : [],
     },
-    alternatives: {
+    alternates: {
       canonical: `https://souljier.com/product/${id}`,
     },
   };
