@@ -3,4 +3,4 @@
 export const PRE_ORDER_HANDLES = ["brown-viper-shirt", "souljier-green-midnight-veil-dress"];
 
 export const PRE_ORDER_TITLE = "Pre-order only";
-export const PRE_ORDER_MESSAGE = "Shipping begins 2–3 weeks after purchase";
+export const PRE_ORDER_MESSAGE = "Shipping begins 2 weeks after purchase";
