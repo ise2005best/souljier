@@ -94,7 +94,8 @@ const ProductGallery = ({ images, title }: { images: ProductImage[]; title: stri
                 decoding="async"
                 draggable={false}
                 className={`absolute inset-0 h-full w-full select-none ${
-                  fillsFrame(image, index) ? "object-cover" : "object-contain"
+                  // Anchor model shots to the top: any overflow is trimmed from the feet, never the head
+                  fillsFrame(image, index) ? "object-cover object-top" : "object-contain"
                 }`}
               />
             </div>
