@@ -15,7 +15,7 @@ export type cartProps = {
 export type Actions = {
     addToCart: (cartItem: cartProps) => void;
     removeItem: (id: string) => void;
-    updateItemQuantity: (id: string, quantity: number) => void;
+    updateItemQuantity: (variantId: string, quantity: number) => void;
     getCart: () => cartProps[];
     clearCart: () => void;
 }

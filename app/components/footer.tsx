@@ -1,76 +1,65 @@
-import { FaInstagram, FaTiktok, FaTwitter } from "react-icons/fa";
 import Image from "next/image";
 import Link from "next/link";
+import NewsletterForm from "./newsletter-form";
+
+const COLUMNS = [
+  {
+    heading: "INFORMATION",
+    links: [
+      { label: "SHIPPING POLICY", href: "/shipping-policy" },
+      { label: "TERMS OF SERVICE", href: "/terms-of-service" },
+    ],
+  },
+  {
+    heading: "CONTACT",
+    links: [
+      { label: "CUSTOMERSUPPORT@SOULJIER.COM", href: "mailto:customersupport@souljier.com" },
+    ],
+  },
+  {
+    heading: "FOLLOW",
+    links: [
+      { label: "INSTAGRAM", href: "https://www.instagram.com/souljierr/" },
+      { label: "TIKTOK", href: "https://www.tiktok.com/@souljierr?lang=en-GB" },
+      { label: "X", href: "https://x.com/souljierr" },
+    ],
+  },
+];
 
 const Footer = () => {
-  const legals = [
-    { label: "Shipping Policy", href: "/shipping-policy" },
-    { label: "Terms of Service", href: "/terms-of-service" },
-  ];
-
   return (
-    <footer className="bg-white text-secondary">
-      <div className="border-t-2 border-secondary/30 " />
-      <div className="max-w-7xl mx-auto px-6 py-2">
-        {/* Top row */}
-        <div className="flex md:flex-row justify-between items-center gap-6 font-primary py-1">
-          <div className="flex gap-4">
-            <Link
-              href="https://www.instagram.com/souljierr/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:opacity-70 transition-opacity"
-            >
-              <FaInstagram className="md:w-6 md:h-6 h-4 w-4 text-secondary" />
-            </Link>
-            <Link
-              href="https://www.tiktok.com/@souljierr?lang=en-GB"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:opacity-70 transition-opacity"
-            >
-              <FaTiktok className="md:w-6 md:h-6 h-4 w-4 text-secondary" />
-            </Link>
-            <Link
-              href="https://x.com/souljierr"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:opacity-70 transition-opacity"
-            >
-              <FaTwitter className="md:w-6 md:h-6 h-4 w-4 text-secondary" />
-            </Link>
-          </div>
+    <footer className="bg-white text-primary font-primary px-6 md:px-8 pt-10 md:pt-12 pb-6">
+      <div className="flex flex-col md:flex-row md:justify-between gap-10">
+        <NewsletterForm />
 
-          {/* Legal links */}
-          <div className="flex items-center gap-x-6 font-primary">
-            {legals.map(({ label, href }) => (
-              <Link
-                key={label}
-                href={href}
-                className="md:text-xs text-[9px] text-secondary/70 hover:text-secondary transition-colors duration-150 hover:underline"
-              >
-                {label}
-              </Link>
-            ))}
-          </div>
+        <div className="grid grid-cols-2 md:flex gap-8 md:gap-16 lg:gap-24">
+          {COLUMNS.map(({ heading, links }) => (
+            <div key={heading}>
+              <p className="text-[8px] md:text-[10px] tracking-widest text-primary/50 mb-2">
+                {heading}
+              </p>
+              <ul className="flex flex-col gap-1">
+                {links.map(({ label, href }) => (
+                  <li key={label}>
+                    <Link
+                      href={href}
+                      {...(href.startsWith("http") && { target: "_blank", rel: "noopener noreferrer" })}
+                      className="text-[9px] md:text-xs tracking-wide hover:text-secondary transition-colors break-all"
+                    >
+                      {label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </div>
+      </div>
 
-        {/* Divider */}
-        <div className="border-t border-secondary/30 my-3" />
-        <div className="flex items-center justify-between ">
-        <a className="font-primary md:text-sm text-[9px] " href="mailto:customersupport@souljier.com">customersupport@souljier.com</a>
-        <div className="flex items-center justify-end gap-3">
-        <p className="md:text-sm text-[9px] font-medium font-primary">© 2026 SOULJIER</p>
-          <Image
-            src="/assets/LOGO26.png"
-            width={40}
-            height={40}
-            alt="logo"
-            className="object-contain md:h-10 md:w-10 h-6 w-6"
-          />
-        </div>
-          
-        </div>
+      <div className="flex items-center justify-between gap-4 mt-12 md:mt-16 text-[8px] md:text-[10px] tracking-widest">
+        <Image src="/assets/LOGO26.png" width={28} height={36} alt="Souljier" className="w-5 md:w-7 h-auto" />
+        <p className="text-center">NIGERIA EXCLUSIVELY VIA STREETSOUK.COM</p>
+        <p>© 2026 SOULJIER</p>
       </div>
     </footer>
   );
